@@ -1,33 +1,37 @@
 # Starter pipeline
 
 trigger:
-- main
+  - main
+
+pr:
+  - main
 
 pool:
   vmImage: ubuntu-latest
 
 variables:
-    TF_VERSION: "1.14.7"
-    TF_IN_AUTOMATION: "true"
-    TF_INPUT: "false"
+  TF_VERSION: "1.14.7"
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
 
 steps:
-    - checkout: self
-    
-    - task: TerraformInstaller@1
-      inputs:
-        terraformVersion: 'latest'
+  - checkout: self
 
-    - bash: |
-        terraform fmt -check -recursive terraform
-      displayName: Check Terraform formatting
+  - task: TerraformInstaller@1
+    displayName: Install Terraform
+    inputs:
+      terraformVersion: "$(TF_VERSION)"
 
-    - bash: |
-        terraform -chdir=terraform/environment init \
+  - bash: |
+      terraform fmt -check -recursive terraform
+    displayName: Check Terraform formatting
+
+  - bash: |
+      terraform -chdir=terraform/environment init \
         -backend=false \
         -input=false
-      displayName: Initialize Terraform
+    displayName: Initialize Terraform
 
-    - bash: |
-        terraform -chdir=terraform/environment validate
-        displayName: Validate Terraform
+  - bash: |
+      terraform -chdir=terraform/environment validate
+    displayName: Validate Terraform

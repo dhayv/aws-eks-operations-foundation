@@ -17,9 +17,10 @@ module "this" {
         rulePriority = 1
         description  = "Keep the last 30 tagged images"
         selection = {
-          tagStatus   = "tagged"
-          countType   = "imageCountMoreThan"
-          countNumber = 30
+          tagStatus      = "tagged"
+          tagPatternList = ["*"]
+          countType      = "imageCountMoreThan"
+          countNumber    = 30
         }
         action = {
           type = "expire"
