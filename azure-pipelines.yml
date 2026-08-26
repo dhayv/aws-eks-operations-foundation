@@ -1,0 +1,33 @@
+# Starter pipeline
+
+trigger:
+- main
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+    TF_VERSION: "1.14.7"
+    TF_IN_AUTOMATION: "true"
+    TF_INPUT: "false"
+
+steps:
+    - checkout: self
+    
+    - task: TerraformInstaller@1
+      inputs:
+        terraformVersion: 'latest'
+
+    - bash: |
+        terraform fmt -check -recursive terraform
+      displayName: Check Terraform formatting
+
+    - bash: |
+        terraform -chdir=terraform/environment init \
+        -backend=false \
+        -input=false
+      displayName: Initialize Terraform
+
+    - bash: |
+        terraform -chdir=terraform/environment validate
+        displayName: Validate Terraform
