@@ -1,2 +1,3 @@
 boto3==1.43.73
+jupyterlab==4.6.3
 psycopg[binary]==3.3.4

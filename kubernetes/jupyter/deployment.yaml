@@ -1,0 +1,136 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: data-science
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: gp3-encrypted
+provisioner: ebs.csi.aws.com
+parameters:
+  type: gp3
+  encrypted: "true"
+reclaimPolicy: Delete
+allowVolumeExpansion: true
+volumeBindingMode: WaitForFirstConsumer
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: jupyter
+  namespace: data-science
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: jupyter-work
+  namespace: data-science
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: gp3-encrypted
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jupyter
+  namespace: data-science
+  labels:
+    app.kubernetes.io/name: jupyter
+    app.kubernetes.io/part-of: data-science-platform
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: jupyter
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: jupyter
+        app.kubernetes.io/part-of: data-science-platform
+    spec:
+      serviceAccountName: jupyter
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 100
+        fsGroup: 100
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: jupyter
+          image: 637423581329.dkr.ecr.us-east-1.amazonaws.com/aws-eks-ops-foundation-dev-ecr:1.0.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: JUPYTER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: jupyter-auth
+                  key: token
+          ports:
+            - name: http
+              containerPort: 8888
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 20
+            failureThreshold: 3
+          volumeMounts:
+            - name: work
+              mountPath: /home/jovyan/work
+      volumes:
+        - name: work
+          persistentVolumeClaim:
+            claimName: jupyter-work
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: jupyter
+  namespace: data-science
+  labels:
+    app.kubernetes.io/name: jupyter
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: jupyter
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP
