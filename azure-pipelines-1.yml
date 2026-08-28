@@ -1,0 +1,19 @@
+trigger:
+  - main
+
+pool:
+  name: 'Default'
+
+variables:
+  aws.rolecredential.maxduration: "3600"
+
+steps:
+  - task: AWSShellScript@1
+    displayName: "Running aws-cli get-caller-identity"
+    continueOnError: true
+    inputs:
+      awsCredentials: 'aws-oidc-role'
+      regionName: 'us-east-1'
+      scriptType: 'inline'
+      inlineScript: |
+        aws sts get-caller-identity
