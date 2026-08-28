@@ -1,16 +1,19 @@
 trigger:
-- main
+  - main
+
 pool:
-name: ‘Default’
+  name: 'Default'
+
 variables:
-aws.rolecredential.maxduration: "3600"
+  aws.rolecredential.maxduration: "3600"
+
 steps:
-- task: AWSShellScript@1
-continueOnError: true
-displayName: "Running aws-cli get-caller-identity"
-inputs:
-awsCredentials: 'aws-oidc-role'  # The name of the service connection you created
-regionName: 'us-east-1'
-scriptType: inline
-inlineScript: |
-aws sts get-caller-identity
+  - task: AWSShellScript@1
+    displayName: "Running aws-cli get-caller-identity"
+    continueOnError: true
+    inputs:
+      awsCredentials: 'aws-oidc-role'
+      regionName: 'us-east-1'
+      scriptType: 'inline'
+      inlineScript: |
+        aws sts get-caller-identity
